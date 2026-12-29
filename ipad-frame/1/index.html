@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-title" content="相簿 1">
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" href="icon.png">
-<link rel="stylesheet" href="../app.css">
+<link rel="stylesheet" href="../app.css?v=2">
 </head>
 <body>
 <div id="stage">
@@ -18,9 +18,17 @@
     <img id="a" class="layer" alt=""><img id="b" class="layer" alt="">
     <div id="clock"><div id="time"></div><div id="date"></div></div>
     <div id="msg">照片載入中</div>
-    <div id="panel"><div id="stats"></div><button id="reset">重新計算</button></div>
+    <div id="panel" class="hide">
+      <div id="stats"></div>
+      <div id="form" class="hide">
+        <textarea id="code" rows="3" placeholder="貼上連線碼" autocapitalize="off" autocorrect="off" spellcheck="false"></textarea>
+        <button id="ok">連接</button><div id="err"></div>
+      </div>
+      <button id="connect">連接我的相簿</button><button id="close">關閉</button>
+    </div>
   </div>
+  <div id="night" class="hide"></div>
 </div>
-<script src="../app.js"></script>
+<script src="../app.js?v=2"></script>
 </body>
 </html>
