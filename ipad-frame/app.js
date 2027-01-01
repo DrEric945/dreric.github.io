@@ -2,7 +2,7 @@
    沒有連線碼時播示範圖；有連線碼時播雲端硬碟的照片。 */
 (function () {
   'use strict';
-  var APP = 2;                       // 改版時與 album.json 的 app、index.html 的 ?v= 一起加 1
+  var APP = 3;                       // 改版時與 album.json 的 app、index.html 的 ?v= 一起加 1
   var CHECK_MS = 5 * 60 * 1000, GAP_MS = 3 * 60 * 1000;
   var N = document.documentElement.getAttribute('data-album');
   var KEY = 'ipadframe' + N, MINE = 'frame-mine-' + N;
@@ -65,9 +65,25 @@
   }
   setInterval(clock, 1000);
 
+  /* ---- 拍攝時間：緊貼在照片下緣 ---- */
+  function showTaken() {
+    return !!(link && album && (!album.settings || album.settings.taken !== false) && album.photos.some(function (p) { return p.t; }));
+  }
+  function caption() {
+    var c = $('taken'), el = layers[front], m = $('mat'), p = null;
+    if (showTaken() && el.naturalWidth) { p = album.photos.filter(function (q) { return name(q) === cur; })[0]; }
+    var d = p && /^(\d{4})-(\d\d)-(\d\d) (\d\d:\d\d)$/.exec(p.t || '');
+    if (!d) { c.className = ''; return; }
+    var h = Math.min(m.clientHeight, m.clientWidth * el.naturalHeight / el.naturalWidth);
+    c.textContent = d[1] + '年' + Number(d[2]) + '月' + Number(d[3]) + '日 ' + d[4];
+    c.style.top = Math.round(m.offsetTop + (m.clientHeight + h) / 2 + 9) + 'px';
+    c.className = 'on';
+  }
   function layout() {
     var p = Math.max(26, Math.round(Math.min(window.innerWidth, window.innerHeight) * frame / 100));
-    var s = $('mat').style; s.top = s.left = s.right = s.bottom = p + 'px';
+    var s = $('mat').style; s.top = s.left = s.right = p + 'px';
+    s.bottom = (showTaken() ? Math.max(p, 44) : p) + 'px';   // 留一行給拍攝時間
+    caption();
   }
   window.addEventListener('resize', layout);
 
@@ -96,7 +112,7 @@
       if (ticket !== loading) { return; }
       clearTimeout(guard); fails = 0; message('');
       el.className = 'layer on'; layers[front].className = 'layer';
-      front = slot; cur = n; schedule(seconds());
+      front = slot; cur = n; caption(); schedule(seconds());
     };
     el.onerror = failed;
     source(n, function (u) {
@@ -168,7 +184,7 @@
 
   /* ---- 雲端檢查 ---- */
   function apply(j) {
-    album = j; clock();
+    album = j; clock(); layout();
     if (!j.photos.length) {
       loading++; clearTimeout(timer); cur = '';
       layers.forEach(function (l) { l.className = 'layer'; l.removeAttribute('src'); });

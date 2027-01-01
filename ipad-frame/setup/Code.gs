@@ -5,7 +5,7 @@
 var ROOT = 'iPad 電子相簿';
 var MAX_PHOTOS = 80;      // 每本最多播幾張，取最新的
 var SIZE = 1920;          // 照片長邊像素
-var DEFAULTS = { seconds: 10, clock: true, night: true, nightFrom: 23, nightTo: 7 };
+var DEFAULTS = { seconds: 10, clock: true, taken: true, night: true, nightFrom: 23, nightTo: 7 };
 
 function doGet(e) {
   var p = (e && e.parameter) || {};
@@ -52,15 +52,21 @@ function folder_(n) {
 function list_(n) {
   var r = Drive.Files.list({
     q: "'" + folder_(n).getId() + "' in parents and mimeType contains 'image/' and trashed = false",
-    orderBy: 'createdTime desc', pageSize: MAX_PHOTOS, fields: 'files(id,md5Checksum,modifiedTime)',
+    orderBy: 'createdTime desc', pageSize: MAX_PHOTOS, fields: 'files(id,md5Checksum,modifiedTime,imageMediaMetadata(time))',
     supportsAllDrives: true, includeItemsFromAllDrives: true
   });
   return {
     ok: true, settings: settings_(),
     photos: (r.files || []).map(function (f) {
-      return { id: f.id, v: String(f.md5Checksum || f.modifiedTime).replace(/[^0-9A-Za-z]/g, '').slice(0, 14) };
+      return { id: f.id, v: String(f.md5Checksum || f.modifiedTime).replace(/[^0-9A-Za-z]/g, '').slice(0, 14), t: taken_(f) };
     })
   };
+}
+
+/** 拍攝時間，例如 2024:05:01 15:20:33 轉成 2024-05-01 15:20；照片沒有記錄就留空 */
+function taken_(f) {
+  var m = /^(\d{4})[:\-](\d\d)[:\-](\d\d)[ T](\d\d):(\d\d)/.exec((f.imageMediaMetadata && f.imageMediaMetadata.time) || '');
+  return m && Number(m[1]) > 1980 ? m[1] + '-' + m[2] + '-' + m[3] + ' ' + m[4] + ':' + m[5] : '';
 }
 
 function photo_(n, id) {
@@ -84,7 +90,7 @@ function pack_(b) { return { ok: true, type: b.getContentType(), data: Utilities
 function save(s) {
   function num(v, lo, hi, d) { v = Math.round(Number(v)); return v >= lo && v <= hi ? v : d; }
   var c = {
-    seconds: num(s.seconds, 5, 3600, 10), clock: !!s.clock, night: !!s.night,
+    seconds: num(s.seconds, 5, 3600, 10), clock: !!s.clock, taken: s.taken !== false, night: !!s.night,
     nightFrom: num(s.nightFrom, 0, 23, 23), nightTo: num(s.nightTo, 0, 23, 7)
   };
   PropertiesService.getScriptProperties().setProperty('settings', JSON.stringify(c));
@@ -107,6 +113,7 @@ function page_() {
       '<textarea id="u" readonly rows="4">' + url + '</textarea><button id="copy">複製連線碼</button>' +
       '<h2>播放設定</h2><label>每張幾秒 <input id="sec" type="number" min="5" max="3600" value="' + s.seconds + '"></label>' +
       '<label><input id="clk" type="checkbox"' + (s.clock ? ' checked' : '') + '> 顯示時鐘和日期</label>' +
+      '<label><input id="tkn" type="checkbox"' + (s.taken ? ' checked' : '') + '> 顯示照片拍攝時間</label>' +
       '<label><input id="ngt" type="checkbox"' + (s.night ? ' checked' : '') + '> 夜間黑畫面</label>' +
       '<label>從 ' + hours('nf', s.nightFrom) + ' 到 ' + hours('nt', s.nightTo) + '</label><button id="sv">儲存設定</button><p id="m"></p>';
   }
@@ -116,7 +123,7 @@ function page_() {
   var js = 'function g(i){return document.getElementById(i)}if(g("copy")){g("copy").onclick=function(){g("u").focus();g("u").select();g("u").setSelectionRange(0,9999);' +
     'var k=false;try{k=document.execCommand("copy")}catch(e){}g("copy").textContent=k?"已複製":"請長按上面文字複製"};' +
     'g("sv").onclick=function(){g("m").textContent="儲存中";google.script.run.withSuccessHandler(function(){g("m").textContent="已儲存，iPad 約 5 分鐘內套用。"}).withFailureHandler(function(e){g("m").textContent="沒有存成功："+e.message})' +
-    '.save({seconds:g("sec").value,clock:g("clk").checked,night:g("ngt").checked,nightFrom:g("nf").value,nightTo:g("nt").value})}}';
+    '.save({seconds:g("sec").value,clock:g("clk").checked,taken:g("tkn").checked,night:g("ngt").checked,nightFrom:g("nf").value,nightTo:g("nt").value})}}';
   return HtmlService.createHtmlOutput('<style>' + css + '</style>' + body + '<script>' + js + '</' + 'script>')
     .setTitle('iPad 電子相簿').addMetaTag('viewport', 'width=device-width,initial-scale=1');
 }

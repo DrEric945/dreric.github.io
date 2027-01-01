@@ -23,8 +23,11 @@ textarea{width:100%;box-sizing:border-box;height:150px;font:13px/1.5 Menlo,Conso
 <ol><li>用瀏覽器打開剛才的網址，會自動建好「相簿 1」和「相簿 2」兩個資料夾</li><li>從頁面上的按鈕進資料夾，放幾張照片</li><li>把這個網址存成手機書籤，之後換照片、改秒數和夜間時段都從這裡進</li></ol>
 <h2>6. 連接 iPad</h2>
 <ol><li>把連線碼傳到 iPad，長按複製</li><li>從主畫面打開「相簿」圖示，按「連接我的相簿」。沒看到按鈕的話，先點一下畫面</li><li>貼上連線碼，按「連接」。兩台貼同一串</li></ol>
+<h2 id="update">更新程式（已經設定過的人）</h2>
+<ol><li>按第 1 步的「複製程式」</li><li>打開 <a href="https://script.google.com/home" target="_blank" rel="noopener">Apps Script</a> 裡原本的「iPad 電子相簿」專案，全選刪掉舊程式，貼上新的，按儲存圖示</li><li>「部署」→「管理部署作業」→ 鉛筆圖示，「版本」選「新版本」，按「部署」</li></ol>
+<p>請不要選「新增部署作業」，那會產生另一個網址。照上面做，連線碼不變，iPad 不用重新連接。</p>
 <script>
 var t=document.getElementById('t'),c=document.getElementById('c');
-fetch('Code.gs?v=2').then(function(r){if(!r.ok)throw 0;return r.text()}).then(function(s){t.value=s},function(){t.value='載入失敗，請重新整理。'});
+fetch('Code.gs?v=3').then(function(r){if(!r.ok)throw 0;return r.text()}).then(function(s){t.value=s},function(){t.value='載入失敗，請重新整理。'});
 c.onclick=function(){t.focus();t.select();t.setSelectionRange(0,99999);var ok=false;try{ok=document.execCommand('copy')}catch(e){}c.textContent=ok?'已複製':'請手動全選複製'};
 </script></body></html>
