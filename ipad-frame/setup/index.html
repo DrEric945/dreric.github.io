@@ -28,6 +28,6 @@ textarea{width:100%;box-sizing:border-box;height:150px;font:13px/1.5 Menlo,Conso
 <p>請不要選「新增部署作業」，那會產生另一個網址。照上面做，連線碼不變，iPad 不用重新連接。</p>
 <script>
 var t=document.getElementById('t'),c=document.getElementById('c');
-fetch('Code.gs?v=3').then(function(r){if(!r.ok)throw 0;return r.text()}).then(function(s){t.value=s},function(){t.value='載入失敗，請重新整理。'});
+fetch('Code.gs?v=4').then(function(r){if(!r.ok)throw 0;return r.text()}).then(function(s){t.value=s},function(){t.value='載入失敗，請重新整理。'});
 c.onclick=function(){t.focus();t.select();t.setSelectionRange(0,99999);var ok=false;try{ok=document.execCommand('copy')}catch(e){}c.textContent=ok?'已複製':'請手動全選複製'};
 </script></body></html>

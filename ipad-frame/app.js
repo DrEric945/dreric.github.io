@@ -2,7 +2,7 @@
    沒有連線碼時播示範圖；有連線碼時播雲端硬碟的照片。 */
 (function () {
   'use strict';
-  var APP = 3;                       // 改版時與 album.json 的 app、index.html 的 ?v= 一起加 1
+  var APP = 4;                       // 改版時與 album.json 的 app、index.html 的 ?v= 一起加 1
   var CHECK_MS = 5 * 60 * 1000, GAP_MS = 3 * 60 * 1000;
   var N = document.documentElement.getAttribute('data-album');
   var KEY = 'ipadframe' + N, MINE = 'frame-mine-' + N;
@@ -43,6 +43,7 @@
     var ready = album ? list().length : 0, all = album ? album.photos.length : 0;
     $('stats').innerHTML = '<b>相簿 ' + N + (link ? '' : '・示範圖片') + '</b>' +
       '<br>照片 ' + (link && ready < all ? ready + ' / ' + all + ' 張，下載中' : all + ' 張') +
+      (link && album && album.total > all ? '（今天這批，雲端共 ' + album.total + ' 張）' : '') +
       '<br>雲端 ' + (online ? '正常' : '連不上，續播已存照片') + (lastCheck ? '・' + at(lastCheck) : '') +
       '<br>已連續播放 ' + dur(Date.now() - runStart) + '（最長 ' + dur(log.best) + '）' +
       '<br>中途停頓 ' + log.stops + ' 次' + (log.lastStop ? '（' + at(log.lastStop) + '）' : '') +

@@ -3,7 +3,8 @@
  * 網頁應用程式的網址就是鑰匙，拿到的人都看得到這兩本相簿，請勿公開。
  */
 var ROOT = 'iPad 電子相簿';
-var MAX_PHOTOS = 80;      // 每本最多播幾張，取最新的
+var MAX_PHOTOS = 80;      // 每天最多播幾張，超過時每天自動換一批
+var NEW_DAYS = 3;         // 幾天內上傳的算新照片，優先播
 var SIZE = 1920;          // 照片長邊像素
 var DEFAULTS = { seconds: 10, clock: true, taken: true, night: true, nightFrom: 23, nightTo: 7 };
 
@@ -50,17 +51,58 @@ function folder_(n) {
 }
 
 function list_(n) {
-  var r = Drive.Files.list({
-    q: "'" + folder_(n).getId() + "' in parents and mimeType contains 'image/' and trashed = false",
-    orderBy: 'createdTime desc', pageSize: MAX_PHOTOS, fields: 'files(id,md5Checksum,modifiedTime,imageMediaMetadata(time))',
-    supportsAllDrives: true, includeItemsFromAllDrives: true
-  });
+  var all = [], token = null, pages = 0;
+  do {
+    var r = Drive.Files.list({
+      q: "'" + folder_(n).getId() + "' in parents and mimeType contains 'image/' and trashed = false",
+      orderBy: 'createdTime desc', pageSize: 1000, pageToken: token || undefined,
+      fields: 'nextPageToken,files(id,md5Checksum,createdTime,modifiedTime,imageMediaMetadata(time))',
+      supportsAllDrives: true, includeItemsFromAllDrives: true
+    });
+    all = all.concat(r.files || []);
+    token = r.nextPageToken;
+  } while (token && ++pages < 5);
   return {
-    ok: true, settings: settings_(),
-    photos: (r.files || []).map(function (f) {
+    ok: true, settings: settings_(), total: all.length,
+    photos: today_(n, all).map(function (f) {
       return { id: f.id, v: String(f.md5Checksum || f.modifiedTime).replace(/[^0-9A-Za-z]/g, '').slice(0, 14), t: taken_(f) };
     })
   };
+}
+
+/**
+ * 超過 MAX_PHOTOS 張時挑出今天這一批。
+ * 近 NEW_DAYS 天上傳的優先（最多占一半），其餘照固定的亂數順序每天往後接，全部播過一輪才重複。
+ */
+function today_(n, all) {
+  if (all.length <= MAX_PHOTOS) { return all; }
+  var since = Date.now() - NEW_DAYS * 864e5, half = Math.floor(MAX_PHOTOS / 2), fresh = [], pool = [];
+  all.forEach(function (f) {
+    if (fresh.length < half && new Date(f.createdTime).getTime() > since) { fresh.push(f); }
+    else { pool.push({ k: order_(f.id), f: f }); }
+  });
+  pool.sort(function (a, b) { return a.k < b.k ? -1 : a.k > b.k ? 1 : 0; });
+
+  var props = PropertiesService.getScriptProperties(), old = props.getProperty('batch' + n) || '';
+  var s = JSON.parse(old || '{"day":"","from":"","to":""}');
+  var day = Utilities.formatDate(new Date(), 'Asia/Taipei', 'yyyy-MM-dd');
+  if (s.day !== day) { s.day = day; s.from = s.to; }      // 換日：從昨天的最後一張接下去
+
+  var start = 0;
+  while (start < pool.length && pool[start].k <= s.from) { start++; }
+  var pick = [];
+  for (var i = 0; i < pool.length && pick.length < MAX_PHOTOS - fresh.length; i++) { pick.push(pool[(start + i) % pool.length]); }
+  s.to = pick[pick.length - 1].k;
+  var now = JSON.stringify(s);
+  if (now !== old) { props.setProperty('batch' + n, now); }
+  return fresh.concat(pick.map(function (p) { return p.f; }));
+}
+/** 由檔案編號算出固定的亂數順序 */
+function order_(id) {
+  var h = 2166136261;
+  for (var i = 0; i < id.length; i++) { h = Math.imul(h ^ id.charCodeAt(i), 16777619); }
+  h = Math.imul(h ^ (h >>> 15), 2246822507); h ^= h >>> 13;
+  return ('0000000' + (h >>> 0).toString(16)).slice(-8) + id;
 }
 
 /** 拍攝時間，例如 2024:05:01 15:20:33 轉成 2024-05-01 15:20；照片沒有記錄就留空 */
@@ -107,7 +149,7 @@ function page_() {
   if (!ok) {
     body = '<h1>還差一步</h1><p>程式裡還沒加入 Drive 服務。請回到 Apps Script，在左邊「服務」按 ＋，選 Google Drive API，按「新增」，再重新部署新版本。</p>';
   } else {
-    body = '<h1>iPad 電子相簿</h1><h2>放照片</h2><p>把照片放進資料夾，iPad 約 5 分鐘內更新。每本播最新的 ' + MAX_PHOTOS + ' 張。</p>' +
+    body = '<h1>iPad 電子相簿</h1><h2>放照片</h2><p>把照片放進資料夾，iPad 約 5 分鐘內更新。想放幾張都可以，超過 ' + MAX_PHOTOS + ' 張時，每天自動換一批，新上傳的優先。</p>' +
       [1, 2].map(function (n) { return '<a class="b" target="_top" href="' + folder_(String(n)).getUrl() + '">打開相簿 ' + n + ' 的資料夾</a>'; }).join('') +
       '<h2>連線碼</h2><p>兩台 iPad 都貼這一串。請勿公開，拿到的人都看得到這兩本相簿。</p>' +
       '<textarea id="u" readonly rows="4">' + url + '</textarea><button id="copy">複製連線碼</button>' +
